@@ -12,6 +12,8 @@
     <modules>
         <module>fibonacci-service</module>
         <module>fibonacci-client</module>
+        <module>catalog-service</module>
+        <module>catalog-client</module>
     </modules>
 
     <properties>

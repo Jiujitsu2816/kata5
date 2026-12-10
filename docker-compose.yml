@@ -1,0 +1,35 @@
+x-replica: &replica
+  image: kata5-catalog
+  build: .
+  depends_on: [consul]
+
+services:
+  consul:
+    image: hashicorp/consul:1.20
+    command: agent -dev -client=0.0.0.0
+    ports: ["8500:8500"]
+
+  nginx:
+    image: nginx:1.29-alpine
+    volumes: ["./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["8080:80"]
+    depends_on: [consul]
+
+  catalog-v1-1:
+    <<: *replica
+    environment: { NODE_ID: catalog-v1-1, SERVICE_NAME: catalog-v1, API_VERSION: v1 }
+  catalog-v1-2:
+    <<: *replica
+    environment: { NODE_ID: catalog-v1-2, SERVICE_NAME: catalog-v1, API_VERSION: v1 }
+  catalog-v2-1:
+    <<: *replica
+    environment: { NODE_ID: catalog-v2-1, SERVICE_NAME: catalog-v2, API_VERSION: v2 }
+  catalog-v2-2:
+    <<: *replica
+    environment: { NODE_ID: catalog-v2-2, SERVICE_NAME: catalog-v2, API_VERSION: v2 }
+
+  # Extra replica, only started on demand to test "add a replica"
+  catalog-v1-3:
+    <<: *replica
+    environment: { NODE_ID: catalog-v1-3, SERVICE_NAME: catalog-v1, API_VERSION: v1 }
+    profiles: [extra]
