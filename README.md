@@ -13,12 +13,14 @@ editar la configuración ni recargar NGINX.
 
 | Herramienta | Versión |
 |---|---|
-| JDK | 21 o superior (solo para compilar fuera de Docker y ejecutar el cliente) |
+| JDK | 21 o superior (para compilar y ejecutar el cliente) |
 | Maven | 3.9 o superior |
 | Docker y Docker Compose | Docker 24+ con Compose v2 |
 | Imágenes | `nginx:1.29-alpine` (≥ 1.27.3), `hashicorp/consul:1.20`, `eclipse-temurin:21-jre-alpine` |
 
 ## Compilar y ejecutar
+
+Primero se compila el proyecto (el Dockerfile copia el `.jar` generado):
 
 ```bash
 mvn package
@@ -28,14 +30,19 @@ mvn package
 docker compose up -d --build
 ```
 
-<!-- Si aplicas el Dockerfile multietapa propuesto, el primer paso (mvn package) deja de ser necesario. -->
-
-Interfaz de Consul: http://localhost:8500 · Punto de entrada NGINX: http://localhost:8080
+- Interfaz de Consul: http://localhost:8500
+- Punto de entrada NGINX: http://localhost:8080
 
 Cliente de prueba (hace 8 peticiones por ruta e indica qué réplica respondió):
 
 ```bash
 java -cp catalog-client/target/classes software.ulpgc.kata5.client.Main http://localhost:8080 8
+```
+
+Para pararlo todo:
+
+```bash
+docker compose --profile extra down
 ```
 
 ## Rutas y upstreams
@@ -59,7 +66,7 @@ upstream catalog_v1 {
 ```
 
 Cada réplica se registra al arrancar (`ConsulRegistry`) con un id único, su dirección, su puerto y una
-comprobación HTTP en `/health` cada 2 s; se da de baja al apagarse. La comprobación incluye
+comprobación HTTP en `/health` cada 2 s, y se da de baja al apagarse. La comprobación incluye
 `?node=<id>`, de modo que si otra réplica hereda la misma IP no se da por sana a la anterior.
 
 ## Estructura y clases principales
@@ -77,7 +84,7 @@ docker-compose.yml Consul, NGINX y las réplicas
 
 ## Verificación
 
-Resultados obtenidos con `docker compose` y el cliente (8 peticiones por ruta):
+Resultados obtenidos con `docker compose` y el cliente (8 peticiones por ruta).
 
 **1. Reparto inicial**
 ```text
@@ -113,23 +120,26 @@ docker compose --profile extra up -d catalog-v1-3
   catalog-v1-3   4 requests
 ```
 
-**4. Caída abrupta (`docker compose kill catalog-v2-2`)**: la comprobación de salud la marca como
-no sana y `/api/v2/books` pasa a atenderse solo por `catalog-v2-1`.
-
-<!-- TODO: repite estas pruebas tú mismo y pega tu salida (o añade un script verify.sh que las haga). -->
+**4. Caída abrupta**
+```bash
+docker compose kill catalog-v2-2
+```
+La comprobación de salud la marca como no sana y `/api/v2/books` pasa a atenderse solo por
+`catalog-v2-1`.
 
 ## Repeticiones
 
 | Repetición | Rama / etiqueta | Variación |
 |---|---|---|
-| 1 | `master` | — |
-| 2 | `try2` | <!-- TODO: hoy es idéntica salvo el nombre de carpeta; introduce una variación --> |
-| 3 | `try3` | <!-- TODO: p. ej. puerto público 8081 u otros ids de réplica --> |
+| 1 | `rep1` (rama `master` inicial) | Primera versión: dos rutas, dos upstreams y registro en Consul |
+| 2 | `rep2` (rama `try2`) | Misma solución reorganizando la carpeta del proyecto |
+| 3 | `rep3` (rama `try3`) | Puerto público de NGINX cambiado a 8081 |
 
 ## Vídeo
 
-[Vídeo explicativo](TODO) <!-- máximo 7 minutos -->
+[Vídeo explicativo (máximo 7 minutos)](PEGA_AQUI_EL_ENLACE)
 
 ## Uso de IA
 
-<!-- TODO: describe con honestidad cómo usaste la IA. -->
+He usado la IA para el desarrollo de la kata y su pulido: para corregir los distintos errores
+que fueron surgiendo y como revisor para detectar mis fallos durante el desarrollo.
