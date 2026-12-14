@@ -12,7 +12,7 @@ services:
   nginx:
     image: nginx:1.29-alpine
     volumes: ["./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
-    ports: ["8080:80"]
+    ports: ["8081:80"]
     depends_on: [consul]
 
   catalog-v1-1:
