@@ -20,14 +20,17 @@ editar la configuración ni recargar NGINX.
 
 ## Compilar y ejecutar
 
-Primero se compila el proyecto (el Dockerfile copia el `.jar` generado):
+Docker compila el servicio dentro de la imagen (Dockerfile multietapa), así que basta con:
+
+```bash
+docker compose up -d --build
+```
+
+`mvn package` solo hace falta para compilar el cliente de prueba y ejecutar los tests:
 
 ```bash
 mvn package
 ```
-
-```bash
-docker compose up -d --build
 ```
 
 - Interfaz de Consul: http://localhost:8500
@@ -80,60 +83,40 @@ catalog-service/   Servicio de catálogo (una imagen para todas las réplicas)
 catalog-client/    Cliente de prueba: peticiones por ruta y recuento por réplica
 nginx/nginx.conf   Upstreams dinámicos con DNS SRV de Consul
 docker-compose.yml Consul, NGINX y las réplicas
+catalog-service/src/test/   CatalogServerTest: 4 tests (libros + X-Node, /health propio, /health de otro nodo, 404)
+verify.sh                   Prueba automática de reparto, baja y alta de réplicas
 ```
 
 ## Verificación
 
-Resultados obtenidos con `docker compose` y el cliente (8 peticiones por ruta).
+**Tests automáticos** (4 tests en `CatalogServerTest`):
 
-**1. Reparto inicial**
-```text
-== /api/v1/books
-  catalog-v1-1   4 requests
-  catalog-v1-2   4 requests
-== /api/v2/books
-  catalog-v2-1   4 requests
-  catalog-v2-2   4 requests
-```
-Todas las réplicas devuelven el mismo catálogo. Una ruta inexistente (`/api/v3/books`) devuelve 404.
-
-**2. Baja de una réplica**
 ```bash
-docker compose stop catalog-v1-1
+mvn test
 ```
-Tras unos 8 segundos (comprobación de salud de 2 s + caché DNS de 2 s):
-```text
-== /api/v1/books
-  catalog-v1-2   8 requests
-== /api/v2/books
-  catalog-v2-1   4 requests
-  catalog-v2-2   4 requests
-```
+Resultado: `Tests run: 4, Failures: 0, Errors: 0, Skipped: 0`
 
-**3. Alta de una réplica con NGINX en marcha**
+**Prueba de reparto, baja y alta** (con el stack arrancado):
+
 ```bash
-docker compose --profile extra up -d catalog-v1-3
+bash verify.sh
 ```
+
+Hace tres cosas: reparto inicial, para `catalog-v1-1` y añade `catalog-v1-3`, con NGINX siempre en marcha. Salida obtenida:
+
 ```text
-== /api/v1/books
-  catalog-v1-2   4 requests
-  catalog-v1-3   4 requests
+PEGA AQUÍ TU SALIDA DE verify.sh
 ```
 
-**4. Caída abrupta**
-```bash
-docker compose kill catalog-v2-2
-```
-La comprobación de salud la marca como no sana y `/api/v2/books` pasa a atenderse solo por
-`catalog-v2-1`.
-
+**Caída abrupta:** con `docker compose kill catalog-v2-2`, la comprobación de salud la marca como no sana
+y `/api/v2/books` pasa a atenderse solo por `catalog-v2-1`.
 ## Repeticiones
 
 | Repetición | Rama / etiqueta | Variación |
 |---|---|---|
 | 1 | `rep1` (rama `master` inicial) | Primera versión: dos rutas, dos upstreams y registro en Consul |
 | 2 | `rep2` (rama `try2`) | Misma solución reorganizando la carpeta del proyecto |
-| 3 | `rep3` (rama `try3`) | Puerto público de NGINX cambiado a 8081 |
+| 3 | `rep3` (rama `try3`) | Puerto público de NGINX cambiado a 8081. El cliente se ejecuta con `… Main http://localhost:8081 8` |
 
 ## Vídeo
 
