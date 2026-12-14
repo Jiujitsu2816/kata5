@@ -1,7 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36345796/README.md)
 # Kata 5 – Balanceo de carga dinámico con NGINX y Consul
-
-<!-- Antes de subir este README: sustituye todo lo marcado con TODO y borra estos comentarios. -->
 
 **Rama final evaluable:** `master`
 
