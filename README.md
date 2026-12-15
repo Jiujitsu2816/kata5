@@ -25,6 +25,7 @@ Docker compila el servicio dentro de la imagen (Dockerfile multietapa), así que
 ```bash
 docker compose up -d --build
 ```
+```
 
 `mvn package` solo hace falta para compilar el cliente de prueba y ejecutar los tests:
 
@@ -105,7 +106,27 @@ bash verify.sh
 Hace tres cosas: reparto inicial, para `catalog-v1-1` y añade `catalog-v1-3`, con NGINX siempre en marcha. Salida obtenida:
 
 ```text
-PEGA AQUÍ TU SALIDA DE verify.sh
+### 1. Initial balancing
+== /api/v1/books
+  #1  catalog-v1-2
+  #2  catalog-v1-1
+  #3  catalog-v1-2
+  #4  catalog-v1-1
+  #5  catalog-v1-2
+  #6  catalog-v1-1
+  summary: {catalog-v1-1=3, catalog-v1-2=3}
+== /api/v2/books
+  #1  catalog-v2-2
+  #2  catalog-v2-1
+  #3  catalog-v2-2
+  #4  catalog-v2-1
+  #5  catalog-v2-2
+  #6  catalog-v2-1
+  summary: {catalog-v2-1=3, catalog-v2-2=3}
+ Container kata5-catalog-v1-1-1 Stopping
+ Container kata5-catalog-v1-1-1 Stopped
+
+
 ```
 
 **Caída abrupta:** con `docker compose kill catalog-v2-2`, la comprobación de salud la marca como no sana
